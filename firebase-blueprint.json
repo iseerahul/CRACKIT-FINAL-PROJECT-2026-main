@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user profile information",
+      "type": "object",
+      "properties": {
+        "full_name": { "type": "string", "description": "User's full name" },
+        "email": { "type": "string", "description": "User's email" },
+        "avatar_url": { "type": "string", "description": "URL to user's avatar image" },
+        "professional_summary": { "type": "string", "description": "Brief professional summary" },
+        "created_at": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "updated_at": { "type": "string", "format": "date-time", "description": "Last update timestamp" },
+        "last_active": { "type": "object", "description": "Last activity timestamp (Firestore Timestamp)" },
+        "readiness_score": { "type": "number", "description": "Calculated readiness score" },
+        "streak": { "type": "number", "description": "Current training streak" }
+      },
+      "required": ["full_name", "email"]
+    },
+    "InterviewSession": {
+      "title": "Interview Session",
+      "description": "Stores details of an interview session",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "ID of the user who took the interview" },
+        "type": { "type": "string", "enum": ["resume", "domain"], "description": "Type of interview" },
+        "domain": { "type": "string", "description": "Interview domain (if applicable)" },
+        "score": { "type": "number", "description": "Overall interview score" },
+        "report": { "type": "object", "description": "Detailed interview report" },
+        "history": { "type": "array", "description": "Question and answer history" },
+        "metrics": { "type": "object", "description": "Aggregated performance metrics" },
+        "timestamp": { "type": "object", "description": "When the interview was completed (Firestore Timestamp)" }
+      },
+      "required": ["userId", "type", "report", "history"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile document"
+    },
+    "/interview_sessions/{sessionId}": {
+      "schema": "InterviewSession",
+      "description": "Interview session records"
+    }
+  }
+}

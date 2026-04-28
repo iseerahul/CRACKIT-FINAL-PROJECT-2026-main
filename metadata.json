@@ -1,0 +1,8 @@
+{
+  "name": "Crack-It - Advanced Interview Career Intelligence",
+  "description": "An enterprise-grade interview preparation platform featuring domain-specific simulations, calibrated skill gap analysis, and professional behavioral telemetry.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

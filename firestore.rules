@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, max) {
+      return val is string && val.size() <= max;
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp || (val is string && val.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$"));
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.full_name is string && 
+             data.full_name.size() > 0 && 
+             data.full_name.size() <= 200 &&
+             (!('email' in data) || isValidString(data.email, 255)) &&
+             (!('avatar_url' in data) || isValidString(data.avatar_url, 1024)) &&
+             (!('professional_summary' in data) || isValidString(data.professional_summary, 5000)) &&
+             (!('created_at' in data) || isValidTimestamp(data.created_at)) &&
+             (!('updated_at' in data) || isValidTimestamp(data.updated_at)) &&
+             (!('readiness_score' in data) || data.readiness_score is number) &&
+             (!('streak' in data) || data.streak is number) &&
+             (!('last_active' in data) || data.last_active is timestamp);
+    }
+
+    function isValidInterviewSession(data) {
+      return data.userId == request.auth.uid &&
+             data.type in ['resume', 'domain'] &&
+             (!('domain' in data) || (data.domain is string && data.domain.size() <= 200)) &&
+             data.report is map &&
+             data.history is list &&
+             data.metrics is map &&
+             data.timestamp is timestamp;
+    }
+
+    // Collection Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidUserProfile(incoming());
+    }
+
+    match /interview_sessions/{sessionId} {
+      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && isValidInterviewSession(incoming());
+      // No updates to sessions once created for integrity
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}
